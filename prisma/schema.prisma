@@ -1,0 +1,498 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ExpertRoleType {
+  NUTRITIONIST
+  FITNESS_TRAINER
+  WELLNESS_COACH
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  ANNUAL
+  ONE_TIME
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT
+}
+
+enum OrderItemType {
+  PROGRAM
+  FITNESS_CLASS
+  NUTRITION_PLAN
+  CONSULTATION
+  SUBSCRIPTION
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+  REFUND_INITIATED
+  REFUNDED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ConsultationType {
+  FREE_INTRO
+  PAID_CONSULTATION
+}
+
+enum BannerPlacement {
+  ANNOUNCEMENT_BAR
+  HERO_PROMO
+  PRICING_PROMO
+}
+
+model User {
+  id                  String                @id @default(cuid())
+  phone               String                @unique
+  fullName            String?
+  email               String?               @unique
+  age                 Int?
+  gender              String?
+  heightCm            Float?                @default(162)
+  weightKg            Float?                @default(60)
+  unitPreference      String                @default("METRIC")
+  healthGoals         String[]              @default([])
+  role                UserRole              @default(USER)
+  status              UserStatus            @default(ACTIVE)
+  isProfileComplete   Boolean               @default(false)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  orders              Order[]
+  payments            PaymentRecord[]
+  enrollments         ProgramEnrollment[]
+  classBookings       ClassBooking[]
+  consultations       ConsultationBooking[]
+  subscriptions       UserSubscription[]
+  notifications       Notification[]
+  waterLogs           WaterLog[]
+  weightLogs          WeightLog[]
+}
+
+model OtpVerification {
+  id          String    @id @default(cuid())
+  phone       String
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  resendCount Int       @default(0)
+  lastSentAt  DateTime  @default(now())
+  verifiedAt  DateTime?
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Expert {
+  id                 String                @id @default(cuid())
+  slug               String                @unique
+  name               String
+  roleType           ExpertRoleType
+  title              String
+  qualifications     String
+  experienceYears    Int
+  specializations    String[]
+  bio                String
+  languages          String[]              @default(["English", "Hindi"])
+  availableDays      String[]              @default(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+  availableSlots     String[]              @default(["09:30 AM", "11:30 AM", "04:00 PM", "06:30 PM"])
+  consultationFeeInr Int                   @default(799)
+  imageUrl           String
+  isActive           Boolean               @default(true)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  programs           WellnessProgram[]
+  fitnessClasses     FitnessClass[]
+  nutritionPlans     NutritionPlan[]
+  consultations      ConsultationBooking[]
+}
+
+model WellnessProgram {
+  id                String              @id @default(cuid())
+  slug              String              @unique
+  title             String
+  category          String
+  tagline           String
+  description       String
+  benefits          String[]
+  durationLabel     String
+  durationWeeks     Int
+  suitableFor       String[]
+  inclusions        String[]
+  priceInr          Int
+  compareAtPriceInr Int?
+  imageUrl          String
+  isFeatured        Boolean             @default(false)
+  isPublished       Boolean             @default(true)
+  sortOrder         Int                 @default(0)
+  expertId          String?
+  expert            Expert?             @relation(fields: [expertId], references: [id], onDelete: SetNull)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  enrollments       ProgramEnrollment[]
+}
+
+model FitnessClass {
+  id                String         @id @default(cuid())
+  slug              String         @unique
+  title             String
+  category          String
+  description       String
+  benefits          String[]
+  durationMinutes   Int
+  difficulty        String
+  scheduleDays      String
+  timeSlots         String[]
+  capacity          Int            @default(25)
+  enrolledCount     Int            @default(0)
+  priceInr          Int
+  compareAtPriceInr Int?
+  onlinePlatform    String         @default("Live HD Zoom + Interactive Coach Feed")
+  imageUrl          String
+  isFeatured        Boolean        @default(false)
+  isPublished       Boolean        @default(true)
+  expertId          String
+  expert            Expert         @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  bookings          ClassBooking[]
+}
+
+model NutritionPlan {
+  id                   String              @id @default(cuid())
+  slug                 String              @unique
+  title                String
+  focusArea            String
+  description          String
+  highlights           String[]
+  mealStructure        Json
+  durationWeeks        Int
+  priceInr             Int
+  compareAtPriceInr    Int?
+  includesConsultation Boolean             @default(true)
+  imageUrl             String
+  isPublished          Boolean             @default(true)
+  expertId             String?
+  expert               Expert?             @relation(fields: [expertId], references: [id], onDelete: SetNull)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  enrollments          ProgramEnrollment[]
+}
+
+model PricingPlan {
+  id                String             @id @default(cuid())
+  slug              String             @unique
+  name              String
+  billingCycle      BillingCycle
+  durationDays      Int
+  priceInr          Int
+  compareAtPriceInr Int?
+  badgeText         String?
+  description       String
+  inclusions        String[]
+  isRecommended     Boolean            @default(false)
+  isPublished       Boolean            @default(true)
+  sortOrder         Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  subscriptions     UserSubscription[]
+}
+
+model Coupon {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  description    String
+  discountType   DiscountType
+  discountValue  Int
+  minOrderInr    Int          @default(0)
+  maxDiscountInr Int?
+  usageLimit     Int?
+  usedCount      Int          @default(0)
+  expiresAt      DateTime?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     String        @unique
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemType        OrderItemType
+  itemId          String
+  itemTitle       String
+  subtotalInr     Int
+  discountInr     Int           @default(0)
+  totalInr        Int
+  currency        String        @default("INR")
+  couponCode      String?
+  bookingDate     String?
+  bookingSlot     String?
+  notes           String?
+  status          OrderStatus   @default(PENDING)
+  razorpayOrderId String?       @unique
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  payments        PaymentRecord[]
+  enrollments     ProgramEnrollment[]
+  classBookings   ClassBooking[]
+  consultations   ConsultationBooking[]
+  subscriptions   UserSubscription[]
+
+  @@index([userId, createdAt])
+}
+
+model PaymentRecord {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  amountInr         Int
+  currency          String        @default("INR")
+  method            String?
+  status            PaymentStatus @default(CREATED)
+  refundId          String?
+  refundStatus      String?
+  failureReason     String?
+  rawPayload        Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([razorpayOrderId])
+}
+
+model ProgramEnrollment {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId       String?
+  program         WellnessProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  nutritionPlanId String?
+  nutritionPlan   NutritionPlan?   @relation(fields: [nutritionPlanId], references: [id], onDelete: SetNull)
+  orderId         String?
+  order           Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  title           String
+  category        String
+  status          EnrollmentStatus @default(ACTIVE)
+  startsAt        DateTime         @default(now())
+  endsAt          DateTime
+  progressPercent Int              @default(10)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([userId, status])
+}
+
+model ClassBooking {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fitnessClassId String
+  fitnessClass   FitnessClass  @relation(fields: [fitnessClassId], references: [id], onDelete: Cascade)
+  orderId        String?
+  order          Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  scheduledDate  String
+  timeSlot       String
+  status         BookingStatus @default(CONFIRMED)
+  meetingLink    String        @default("https://meet.strioveda.com/live-studio")
+  cancelledAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([userId, status])
+}
+
+model ConsultationBooking {
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expertId         String
+  expert           Expert           @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  orderId          String?
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  consultationType ConsultationType @default(PAID_CONSULTATION)
+  scheduledDate    String
+  timeSlot         String
+  concern          String?
+  status           BookingStatus    @default(CONFIRMED)
+  meetingLink      String           @default("https://meet.strioveda.com/expert-care")
+  cancelledAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([userId, status])
+}
+
+model UserSubscription {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pricingPlanId String
+  pricingPlan   PricingPlan      @relation(fields: [pricingPlanId], references: [id], onDelete: Cascade)
+  orderId       String?
+  order         Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  status        EnrollmentStatus @default(ACTIVE)
+  startsAt      DateTime         @default(now())
+  endsAt        DateTime
+  autoRenew     Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId, status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Testimonial {
+  id           String   @id @default(cuid())
+  authorName   String
+  authorCity   String
+  programTag   String
+  quote        String
+  rating       Int      @default(5)
+  resultMetric String?
+  imageUrl     String?
+  isFeatured   Boolean  @default(true)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model FaqItem {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String   @default("General")
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BannerOffer {
+  id        String          @id @default(cuid())
+  title     String
+  subtitle  String?
+  badgeText String?
+  ctaText   String?
+  ctaLink   String?
+  placement BannerPlacement @default(ANNOUNCEMENT_BAR)
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  subject   String
+  message   String
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logDate   String
+  amountMl  Int
+  targetMl  Int      @default(2000)
+  createdAt DateTime @default(now())
+
+  @@index([userId, logDate])
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logDate   String
+  weightKg  Float
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

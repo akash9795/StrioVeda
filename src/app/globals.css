@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-plus-jakarta: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-fraunces: "Fraunces", Georgia, "Times New Roman", serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #faf6f0;
+    color: #221e20;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .wellness-shell {
+    background: linear-gradient(155deg, #fdfbf7 0%, #f7f1ea 60%, #f4edf6 100%);
+    border: 1px solid rgba(168, 85, 104, 0.16);
+    box-shadow: 0 22px 55px rgba(45, 79, 62, 0.08);
+  }
+
+  .wellness-gradient-text {
+    background: linear-gradient(135deg, #2d4f3e 0%, #a85568 58%, #6d5a88 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .wellness-cta-gradient {
+    background: linear-gradient(135deg, #2d4f3e 0%, #3a634e 100%);
+  }
+
+  .wellness-cta-rose {
+    background: linear-gradient(135deg, #a85568 0%, #8f4456 100%);
+  }
+}
